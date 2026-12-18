@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>منشئ بطاقة البروفايل</title>
+<style>
+  :root {
+    box-sizing: border-box;
+    --bg: #f4f5f7;
+    --surface: #ffffff;
+    --text: #1d1f24;
+    --muted: #6b7280;
+    --accent: #6d5efc;
+    --border: #e3e5ea;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121317;
+      --surface: #1c1e24;
+      --text: #f2f3f5;
+      --muted: #9aa0ab;
+      --border: #2c2f38;
+      color-scheme: dark;
+    }
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: env(safe-area-inset-top, 0px) 14px env(safe-area-inset-bottom, 0px);
+    line-height: 1.6;
+  }
+  .wrap { max-width: 520px; margin: 0 auto; padding: 16px 0 40px; }
+  h1 { font-size: 22px; margin: 8px 0 16px; text-align: center; }
+  h2 { font-size: 16px; margin: 0 0 10px; color: var(--accent); }
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  label { display: block; font-size: 14px; margin: 10px 0 4px; color: var(--muted); }
+  input[type="text"], input[type="url"], select, textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+  }
+  textarea { min-height: 70px; resize: vertical; }
+  input[type="file"] { width: 100%; font-size: 14px; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row > * { flex: 1; }
+  .social-row { display: grid; grid-template-columns: 34px 1fr; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .social-icon {
+    width: 34px; height: 34px; border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff;
+  }
+  .social-icon svg { width: 18px; height: 18px; fill: currentColor; }
+  .custom-box { border: 1px dashed var(--border); border-radius: 12px; padding: 10px; margin-top: 8px; }
+  button {
+    font: inherit;
+    border: none;
+    border-radius: 12px;
+    padding: 12px 16px;
+    cursor: pointer;
+    background: var(--accent);
+    color: #fff;
+    width: 100%;
+    font-weight: 600;
+    margin-top: 6px;
+  }
+  button.secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  /* البطاقة النهائية */
+  #result { display: none; margin-top: 10px; }
+  .card {
+    position: relative;
+    border-radius: 22px;
+    overflow: hidden;
+    background: var(--surface);
+    box-shadow: 0 12px 30px rgba(0,0,0,.18);
+    border: 1px solid var(--border);
+  }
+  .card-cover {
+    height: 150px;
+    background: linear-gradient(135deg, #6d5efc, #22d3ee);
+    background-size: cover;
+    background-position: center;
+  }
+  .card-body { padding: 0 20px 22px; text-align: center; }
+  .avatar {
+    width: 96px; height: 96px; border-radius: 50%;
+    border: 4px solid var(--surface);
+    margin: -48px auto 10px;
+    background: var(--bg) center/cover no-repeat;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 34px; color: var(--muted);
+    overflow: hidden;
+  }
+  .card-name { font-size: 22px; font-weight: 700; margin: 0; }
+  .card-title { font-size: 14px; color: var(--muted); margin: 4px 0 10px; }
+  .card-bio { font-size: 15px; margin: 0 0 16px; white-space: pre-wrap; }
+  .links { display: flex; flex-direction: column; gap: 10px; }
+  .link-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 12px; border-radius: 14px;
+    background: var(--bg); border: 1px solid var(--border);
+    text-decoration: none; color: var(--text); text-align: right;
+  }
+  .link-item .social-icon { flex-shrink: 0; }
+  .link-item .meta { flex: 1; }
+  .link-item .meta b { display: block; font-size: 15px; }
+  .link-item .meta small { color: var(--muted); font-size: 12px; direction: ltr; display: block; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .custom-thumb {
+    width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0;
+    background: var(--surface) center/cover no-repeat;
+    border: 1px solid var(--border);
+  }
+  .edit-actions { display: flex; gap: 8px; margin-top: 8px; }
+  .edit-actions button { margin-top: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>منشئ بطاقة البروفايل</h1>
+
+  <!-- ====== نموذج الإدخال ====== -->
+  <div id="form-section">
+
+    <div class="panel">
+      <h2>المعلومات الأساسية</h2>
+      <label>الاسم</label>
+      <input type="text" id="name" placeholder="مثال: أحمد محمد">
+      <label>المسمى / الوصف المختصر</label>
+      <input type="text" id="title" placeholder="مثال: مصمم منتجات">
+      <label>نبذة</label>
+      <textarea id="bio" placeholder="اكتب نبذة قصيرة عنك"></textarea>
+    </div>
+
+    <div class="panel">
+      <h2>الصور</h2>
+      <label>الصورة الشخصية</label>
+      <input type="file" id="avatarInput" accept="image/*">
+      <label>صورة الخلفية</label>
+      <input type="file" id="coverInput" accept="image/*">
+      <p class="hint">الصور تبقى على جهازك فقط ولا تُرفع إلى أي مكان.</p>
+    </div>
+
+    <div class="panel">
+      <h2>الخط والألوان</h2>
+      <label>نوع الخط</label>
+      <select id="font">
+        <option value="system-ui, sans-serif">افتراضي</option>
+        <option value="'Tajawal', Tahoma, sans-serif">Tajawal</option>
+        <option value="'Cairo', Tahoma, sans-serif">Cairo</option>
+        <option value="Georgia, 'Times New Roman', serif">Georgia (serif)</option>
+        <option value="'Courier New', monospace">Courier (Mono)</option>
+        <option value="'Brush Script MT', cursive">Script (خط يدوي)</option>
+      </select>
+      <label>لون الخلفية الاحتياطي (إذا لم تضف صورة)</label>
+      <input type="color" id="coverColor" value="#6d5efc" style="height:42px;padding:4px;">
+    </div>
+
+    <div class="panel">
+      <h2>الروابط الاجتماعية</h2>
+
+      <div class="social-row">
+        <div class="social-icon" style="background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888)">
+          <svg viewBox="0 0 24 24"><path d="M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zm0 2a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3H7zm5 3.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM17.5 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/></svg>
+        </div>
+        <input type="url" id="ig" placeholder="رابط Instagram">
+      </div>
+
+      <div class="social-row">
+        <div class="social-icon" style="background:#1877f2">
+          <svg viewBox="0 0 24 24"><path d="M14 8V6c0-1 .5-1.5 1.5-1.5H17V1h-2.5C11.9 1 11 2.9 11 5v3H8v3.5h3V23h3V11.5h2.7L17.5 8z"/></svg>
+        </div>
+        <input type="url" id="fb" placeholder="رابط Facebook">
+      </div>
+
+      <div class="social-row">
+        <div class="social-icon" style="background:#000">
+          <svg viewBox="0 0 24 24"><path d="M16.6 5.8A4.3 4.3 0 0 1 15.5 3h-3.2v12.4a2.6 2.6 0 1 1-2.6-2.6c.3 0 .5 0 .8.1V9.6a5.8 5.8 0 1 0 5 5.8V8.9a7.4 7.4 0 0 0 4.3 1.4V7.1a4.3 4.3 0 0 1-3.3-1.3z"/></svg>
+        </div>
+        <input type="url" id="tt" placeholder="رابط TikTok">
+      </div>
+
+      <div class="social-row">
+        <div class="social-icon" style="background:#1769ff">
+          <svg viewBox="0 0 24 24"><path d="M3 5h7c2 0 3 1 3 2.5S12 10 10.5 10c1.8 0 3 1 3 2.8 0 1.8-1.5 3.2-3.6 3.2H3V5zm2.5 2.2v2.6h4c.7 0 1.1-.4 1.1-1.3s-.4-1.3-1.1-1.3h-4zm0 4.8v3h4.4c.8 0 1.3-.5 1.3-1.5s-.5-1.5-1.3-1.5H5.5zM15 6h5v1.5h-5zM17.5 9c3 0 4.5 2 4.5 4.5 0 .2 0 .4-.1.6h-6.6c.2 1.2 1 1.9 2.2 1.9.9 0 1.5-.4 1.8-1.1l1.7.6c-.6 1.3-1.9 2.1-3.6 2.1-2.5 0-4-1.7-4-4.2S15 9 17.5 9zm-2.3 3.6h4.5c-.2-1-.9-1.6-2.2-1.6s-2 .7-2.3 1.6z"/></svg>
+        </div>
+        <input type="url" id="bn" placeholder="رابط Behance">
+      </div>
+
+      <div class="social-row">
+        <div class="social-icon" style="background:#0ea5e9">
+          <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.9 6h-2.9a15.6 15.6 0 0 0-1.3-3.6A8 8 0 0 1 18.9 8zM12 4c.8 1.2 1.5 2.5 1.9 4h-3.8c.4-1.5 1.1-2.8 1.9-4zM4.3 14a8 8 0 0 1 0-4h3.4a16.5 16.5 0 0 0 0 4H4.3zm.8 2h2.9c.3 1.3.8 2.5 1.3 3.6A8 8 0 0 1 5.1 16zm2.9-8H5.1a8 8 0 0 1 4.2-3.6C8.8 5.5 8.4 6.7 8 8zM12 20c-.8-1.2-1.5-2.5-1.9-4h3.8c-.4 1.5-1.1 2.8-1.9 4zm2.3-6H9.7a14.7 14.7 0 0 1 0-4h4.6a14.7 14.7 0 0 1 0 4zm.3 5.6c.5-1.1 1-2.3 1.3-3.6h2.9a8 8 0 0 1-4.2 3.6zM16.4 14a16.5 16.5 0 0 0 0-4h3.4a8 8 0 0 1 0 4h-3.4z"/></svg>
+        </div>
+        <input type="url" id="web" placeholder="الموقع الإلكتروني">
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>رابط مخصص</h2>
+      <div class="custom-box">
+        <label>اسم الرابط</label>
+        <input type="text" id="customName" placeholder="مثال: متجري">
+        <label>الرابط</label>
+        <input type="url" id="customUrl" placeholder="https://...">
+        <label>صورة الرابط (اختياري)</label>
+        <input type="file" id="customImgInput" accept="image/*">
+      </div>
+      <button class="secondary" id="addCustom" type="button">إضافة الرابط المخصص</button>
+      <div id="customList" style="margin-top:10px;"></div>
+    </div>
+
+    <button id="finishBtn" type="button">إنهاء وعرض البطاقة</button>
+  </div>
+
+  <!-- ====== البطاقة النهائية ====== -->
+  <div id="result">
+    <div class="card" id="card">
+      <div class="card-cover" id="cardCover"></div>
+      <div class="card-body">
+        <div class="avatar" id="cardAvatar">👤</div>
+        <h3 class="card-name" id="cardName">الاسم</h3>
+        <div class="card-title" id="cardTitle">المسمى</div>
+        <p class="card-bio" id="cardBio"></p>
+        <div class="links" id="cardLinks"></div>
+      </div>
+    </div>
+    <div class="edit-actions">
+      <button class="secondary" id="editBtn" type="button">تعديل</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+
+  const SOCIAL = {
+    ig:  { label: "Instagram", bg: "linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888)" },
+    fb:  { label: "Facebook",  bg: "#1877f2" },
+    tt:  { label: "TikTok",    bg: "#000" },
+    bn:  { label: "Behance",   bg: "#1769ff" },
+    web: { label: "الموقع",     bg: "#0ea5e9" }
+  };
+
+  const ICONS = {
+    ig:  '<svg viewBox="0 0 24 24"><path d="M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zm0 2a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3H7zm5 3.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM17.5 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/></svg>',
+    fb:  '<svg viewBox="0 0 24 24"><path d="M14 8V6c0-1 .5-1.5 1.5-1.5H17V1h-2.5C11.9 1 11 2.9 11 5v3H8v3.5h3V23h3V11.5h2.7L17.5 8z"/></svg>',
+    tt:  '<svg viewBox="0 0 24 24"><path d="M16.6 5.8A4.3 4.3 0 0 1 15.5 3h-3.2v12.4a2.6 2.6 0 1 1-2.6-2.6c.3 0 .5 0 .8.1V9.6a5.8 5.8 0 1 0 5 5.8V8.9a7.4 7.4 0 0 0 4.3 1.4V7.1a4.3 4.3 0 0 1-3.3-1.3z"/></svg>',
+    bn:  '<svg viewBox="0 0 24 24"><path d="M3 5h7c2 0 3 1 3 2.5S12 10 10.5 10c1.8 0 3 1 3 2.8 0 1.8-1.5 3.2-3.6 3.2H3V5zm2.5 2.2v2.6h4c.7 0 1.1-.4 1.1-1.3s-.4-1.3-1.1-1.3h-4zm0 4.8v3h4.4c.8 0 1.3-.5 1.3-1.5s-.5-1.5-1.3-1.5H5.5zM15 6h5v1.5h-5zM17.5 9c3 0 4.5 2 4.5 4.5 0 .2 0 .4-.1.6h-6.6c.2 1.2 1 1.9 2.2 1.9.9 0 1.5-.4 1.8-1.1l1.7.6c-.6 1.3-1.9 2.1-3.6 2.1-2.5 0-4-1.7-4-4.2S15 9 17.5 9zm-2.3 3.6h4.5c-.2-1-.9-1.6-2.2-1.6s-2 .7-2.3 1.6z"/></svg>',
+    web: '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.9 6h-2.9a15.6 15.6 0 0 0-1.3-3.6A8 8 0 0 1 18.9 8zM12 4c.8 1.2 1.5 2.5 1.9 4h-3.8c.4-1.5 1.1-2.8 1.9-4zM4.3 14a8 8 0 0 1 0-4h3.4a16.5 16.5 0 0 0 0 4H4.3zm.8 2h2.9c.3 1.3.8 2.5 1.3 3.6A8 8 0 0 1 5.1 16zm2.9-8H5.1a8 8 0 0 1 4.2-3.6C8.8 5.5 8.4 6.7 8 8zM12 20c-.8-1.2-1.5-2.5-1.9-4h3.8c-.4 1.5-1.1 2.8-1.9 4zm2.3-6H9.7a14.7 14.7 0 0 1 0-4h4.6a14.7 14.7 0 0 1 0 4zm.3 5.6c.5-1.1 1-2.3 1.3-3.6h2.9a8 8 0 0 1-4.2 3.6zM16.4 14a16.5 16.5 0 0 0 0-4h3.4a8 8 0 0 1 0 4h-3.4z"/></svg>'
+  };
+
+  // تحويل ملف صورة إلى رابط محلي
+  function readImage(input) {
+    return new Promise(resolve => {
+      const file = input.files && input.files[0];
+      if (!file) return resolve(null);
+      const reader = new FileReader();
+      reader.onload = e => resolve(e.target.result);
+      reader.readAsDataURL(file);
+    });
+  }
+
+  let avatarData = null, coverData = null;
+  let customLinks = [];
+
+  $("avatarInput").addEventListener("change", async e => { avatarData = await readImage(e.target); });
+  $("coverInput").addEventListener("change", async e => { coverData = await readImage(e.target); });
+
+  let pendingCustomImg = null;
+  $("customImgInput").addEventListener("change", async e => { pendingCustomImg = await readImage(e.target); });
+
+  function renderCustomList() {
+    const box = $("customList");
+    box.innerHTML = "";
+    customLinks.forEach((c, i) => {
+      const row = document.createElement("div");
+      row.className = "row";
+      row.style.marginBottom = "6px";
+      row.innerHTML = `<span style="font-size:14px;flex:2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(c.name)}</span>`;
+      const del = document.createElement("button");
+      del.className = "secondary";
+      del.textContent = "حذف";
+      del.style.width = "auto";
+      del.style.padding = "6px 10px";
+      del.onclick = () => { customLinks.splice(i, 1); renderCustomList(); };
+      row.appendChild(del);
+      box.appendChild(row);
+    });
+  }
+
+  $("addCustom").addEventListener("click", () => {
+    const name = $("customName").value.trim();
+    const url = $("customUrl").value.trim();
+    if (!name || !url) { alert("أدخل اسم الرابط والرابط"); return; }
+    customLinks.push({ name, url, img: pendingCustomImg });
+    $("customName").value = "";
+    $("customUrl").value = "";
+    $("customImgInput").value = "";
+    pendingCustomImg = null;
+    renderCustomList();
+  });
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  }
+
+  function safeUrl(u) {
+    try {
+      const x = new URL(u.startsWith("http") ? u : "https://" + u);
+      return (x.protocol === "http:" || x.protocol === "https:") ? x.href : "#";
+    } catch { return "#"; }
+  }
+
+  $("finishBtn").addEventListener("click", () => {
+    const font = $("font").value;
+    const name = $("name").value.trim() || "اسمك";
+    const title = $("title").value.trim();
+    const bio = $("bio").value.trim();
+
+    document.body.style.fontFamily = font;
+    $("card").style.fontFamily = font;
+
+    $("cardName").textContent = name;
+    $("cardTitle").textContent = title;
+    $("cardTitle").style.display = title ? "block" : "none";
+    $("cardBio").textContent = bio;
+    $("cardBio").style.display = bio ? "block" : "none";
+
+    const cover = $("cardCover");
+    if (coverData) {
+      cover.style.backgroundImage = `url('${coverData}')`;
+      cover.style.background = "";
+      cover.style.backgroundImage = `url('${coverData}')`;
+      cover.style.backgroundSize = "cover";
+      cover.style.backgroundPosition = "center";
+    } else {
+      cover.style.backgroundImage = "none";
+      cover.style.background = `linear-gradient(135deg, ${$("coverColor").value}, #22d3ee)`;
+    }
+
+    const av = $("cardAvatar");
+    if (avatarData) {
+      av.style.backgroundImage = `url('${avatarData}')`;
+      av.textContent = "";
+    } else {
+      av.style.backgroundImage = "none";
+      av.textContent = "👤";
+    }
+
+    const linksBox = $("cardLinks");
+    linksBox.innerHTML = "";
+    const socials = [
+      ["ig", $("ig").value.trim()],
+      ["fb", $("fb").value.trim()],
+      ["tt", $("tt").value.trim()],
+      ["bn", $("bn").value.trim()],
+      ["web", $("web").value.trim()]
+    ];
+    socials.forEach(([key, url]) => {
+      if (!url) return;
+      const a = document.createElement("a");
+      a.className = "link-item";
+      a.href = safeUrl(url);
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.innerHTML = `
+        <div class="social-icon" style="background:${SOCIAL[key].bg}">${ICONS[key]}</div>
+        <div class="meta"><b>${SOCIAL[key].label}</b><small>${escapeHtml(url)}</small></div>`;
+      linksBox.appendChild(a);
+    });
+
+    customLinks.forEach(c => {
+      const a = document.createElement("a");
+      a.className = "link-item";
+      a.href = safeUrl(c.url);
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      const thumb = c.img
+        ? `<div class="custom-thumb" style="background-image:url('${c.img}')"></div>`
+        : `<div class="custom-thumb" style="display:flex;align-items:center;justify-content:center;font-size:16px;">🔗</div>`;
+      a.innerHTML = `${thumb}<div class="meta"><b>${escapeHtml(c.name)}</b><small>${escapeHtml(c.url)}</small></div>`;
+      linksBox.appendChild(a);
+    });
+
+    $("form-section").style.display = "none";
+    $("result").style.display = "block";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  $("editBtn").addEventListener("click", () => {
+    $("result").style.display = "none";
+    $("form-section").style.display = "block";
+  });
+</script>
+</body>
+</html>
