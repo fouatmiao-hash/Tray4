@@ -240,8 +240,9 @@
       </div>
     </div>
     <div class="edit-actions">
-      <button class="secondary" id="editBtn" type="button">تعديل</button>
+      <button id="copyBtn" type="button">نسخ رابط البروفايل</button>
     </div>
+    <p class="hint" id="shareHint" style="display:none;word-break:break-all;direction:ltr;text-align:left;"></p>
   </div>
 </div>
 
@@ -326,36 +327,52 @@
     } catch { return "#"; }
   }
 
-  $("finishBtn").addEventListener("click", () => {
-    const font = $("font").value;
-    const name = $("name").value.trim() || "اسمك";
-    const title = $("title").value.trim();
-    const bio = $("bio").value.trim();
+  function collectData() {
+    return {
+      n: $("name").value.trim(),
+      t: $("title").value.trim(),
+      b: $("bio").value.trim(),
+      f: $("font").value,
+      c: $("coverColor").value,
+      ig: $("ig").value.trim(),
+      fb: $("fb").value.trim(),
+      tt: $("tt").value.trim(),
+      bn: $("bn").value.trim(),
+      web: $("web").value.trim(),
+      cl: customLinks.map(c => ({ n: c.name, u: c.url }))
+    };
+  }
 
-    document.body.style.fontFamily = font;
-    $("card").style.fontFamily = font;
+  function encodeProfile(d) {
+    return btoa(unescape(encodeURIComponent(JSON.stringify(d))));
+  }
 
-    $("cardName").textContent = name;
-    $("cardTitle").textContent = title;
-    $("cardTitle").style.display = title ? "block" : "none";
-    $("cardBio").textContent = bio;
-    $("cardBio").style.display = bio ? "block" : "none";
+  function decodeProfile(s) {
+    return JSON.parse(decodeURIComponent(escape(atob(s))));
+  }
+
+  function renderCard(d, avatarSrc, coverSrc) {
+    document.body.style.fontFamily = d.f || "system-ui, sans-serif";
+    $("card").style.fontFamily = d.f || "system-ui, sans-serif";
+
+    $("cardName").textContent = d.n || "اسمك";
+    $("cardTitle").textContent = d.t || "";
+    $("cardTitle").style.display = d.t ? "block" : "none";
+    $("cardBio").textContent = d.b || "";
+    $("cardBio").style.display = d.b ? "block" : "none";
 
     const cover = $("cardCover");
-    if (coverData) {
-      cover.style.backgroundImage = `url('${coverData}')`;
+    if (coverSrc) {
       cover.style.background = "";
-      cover.style.backgroundImage = `url('${coverData}')`;
-      cover.style.backgroundSize = "cover";
-      cover.style.backgroundPosition = "center";
+      cover.style.backgroundImage = `url('${coverSrc}')`;
     } else {
       cover.style.backgroundImage = "none";
-      cover.style.background = `linear-gradient(135deg, ${$("coverColor").value}, #22d3ee)`;
+      cover.style.background = `linear-gradient(135deg, ${d.c || "#6d5efc"}, #22d3ee)`;
     }
 
     const av = $("cardAvatar");
-    if (avatarData) {
-      av.style.backgroundImage = `url('${avatarData}')`;
+    if (avatarSrc) {
+      av.style.backgroundImage = `url('${avatarSrc}')`;
       av.textContent = "";
     } else {
       av.style.backgroundImage = "none";
@@ -364,13 +381,7 @@
 
     const linksBox = $("cardLinks");
     linksBox.innerHTML = "";
-    const socials = [
-      ["ig", $("ig").value.trim()],
-      ["fb", $("fb").value.trim()],
-      ["tt", $("tt").value.trim()],
-      ["bn", $("bn").value.trim()],
-      ["web", $("web").value.trim()]
-    ];
+    const socials = [["ig", d.ig], ["fb", d.fb], ["tt", d.tt], ["bn", d.bn], ["web", d.web]];
     socials.forEach(([key, url]) => {
       if (!url) return;
       const a = document.createElement("a");
@@ -384,28 +395,61 @@
       linksBox.appendChild(a);
     });
 
-    customLinks.forEach(c => {
+    (d.cl || []).forEach(c => {
       const a = document.createElement("a");
       a.className = "link-item";
-      a.href = safeUrl(c.url);
+      a.href = safeUrl(c.u);
       a.target = "_blank";
       a.rel = "noopener noreferrer";
-      const thumb = c.img
-        ? `<div class="custom-thumb" style="background-image:url('${c.img}')"></div>`
-        : `<div class="custom-thumb" style="display:flex;align-items:center;justify-content:center;font-size:16px;">🔗</div>`;
-      a.innerHTML = `${thumb}<div class="meta"><b>${escapeHtml(c.name)}</b><small>${escapeHtml(c.url)}</small></div>`;
+      a.innerHTML = `<div class="custom-thumb" style="display:flex;align-items:center;justify-content:center;font-size:16px;">🔗</div>
+        <div class="meta"><b>${escapeHtml(c.n)}</b><small>${escapeHtml(c.u)}</small></div>`;
       linksBox.appendChild(a);
     });
+  }
 
-    $("form-section").style.display = "none";
+  $("finishBtn").addEventListener("click", () => {
+    const d = collectData();
+    const encoded = encodeProfile(d);
+    const shareUrl = location.origin + location.pathname + "?p=" + encoded;
+
+    // الصور لا تُضمّن في الرابط (تجعله طويلاً جداً)، تُعرض محلياً فقط
+    renderCard(d, avatarData, coverData);
+
+    $("shareHint").textContent = shareUrl;
+    $("shareHint").style.display = "block";
+    $("copyBtn").dataset.url = shareUrl;
+
+    $("form-section").remove();
     $("result").style.display = "block";
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
 
-  $("editBtn").addEventListener("click", () => {
-    $("result").style.display = "none";
-    $("form-section").style.display = "block";
+  $("copyBtn").addEventListener("click", async () => {
+    const url = $("copyBtn").dataset.url;
+    try {
+      await navigator.clipboard.writeText(url);
+      $("copyBtn").textContent = "تم النسخ ✓";
+    } catch {
+      prompt("انسخ الرابط:", url);
+    }
   });
+
+  // وضع العرض: إذا وُجد ?p= في الرابط تظهر البطاقة مباشرة
+  (function init() {
+    const p = new URLSearchParams(location.search).get("p");
+    if (!p) return;
+    try {
+      const d = decodeProfile(p);
+      $("form-section").remove();
+      $("result").style.display = "block";
+      $("copyBtn").style.display = "none";
+      renderCard(d, null, null);
+    } catch {
+      // رابط تالف: تبقى واجهة الإنشاء
+    }
+  })();
+
+
 </script>
 </body>
 </html>
